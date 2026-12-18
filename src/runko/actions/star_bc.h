@@ -115,6 +115,22 @@ constexpr vec3
            (mu[0] * y - mu[1] * x) / r3 };
 }
 
+/// Dipole vector potential at (x, y, z) shifted by h along axis d.
+/// Shifted from edge to center?
+constexpr vec3
+  dipole_potential_shifted(
+    const double x,
+    const double y,
+    const double z,
+    const std::size_t d,
+    const double h,
+    const vec3& mu)
+{
+  vec3 p = { x, y, z };
+  p[d] += h;
+  return dipole_potential(p[0], p[1], p[2], mu);
+}
+
 /// Target E component c at an E edge, (x, y, z) relative to the star centre.
 /// (prototype: e_cor in Star.update_e_bcs)
 ///
@@ -126,6 +142,7 @@ constexpr vec3
 ///                between the two nodes at the ends of the edge (-1/2 and +1/2 along c).
 /// Everything is linear in mu, so this can be written directly with mu and mudot
 /// instead of the unit moments.
+/// First test, E=0, but B is rotating. Impossible, but what happens?
 constexpr double
   e_cor(
     [[maybe_unused]] const star_bc& s,
@@ -156,7 +173,14 @@ constexpr double
     [[maybe_unused]] const double y,
     [[maybe_unused]] const double z)
 {
-  return 0.0;
+  const auto c1 = (c + 1) % 3;  // the two other axes, cyclic: (c, c1, c2) = (x, y, z)
+  const auto c2 = (c + 2) % 3;
+
+  const double dA2_d1 = dipole_potential_shifted(x, y, z, c1, +0.5, mu)[c2]
+                        - dipole_potential_shifted(x, y, z, c1, -0.5, mu)[c2];
+  const double dA1_d2 = dipole_potential_shifted(x, y, z, c2, +0.5, mu)[c1]
+                        - dipole_potential_shifted(x, y, z, c2, -0.5, mu)[c1];
+  return dA2_d1 - dA1_d2;
 }
 
 }  // namespace star
