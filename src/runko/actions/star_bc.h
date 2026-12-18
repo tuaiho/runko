@@ -46,7 +46,7 @@ struct star_bc {
   value_type delta_b  = 0.5;  ///< width of the B blending zone at rad_star - b_depth
 
   value_type B0     = 0;  ///< surface field at the magnetic equator
-  value_type chi    = 0;  ///< obliquity of mu from Omega (degrees)
+  value_type chi    = 30;  ///< obliquity of mu from Omega (degrees)
   value_type rad_lc = 0;  ///< light cylinder radius c/Omega (cells); 0 = no rotation
 };
 
@@ -103,7 +103,7 @@ constexpr vec3
   return { -mu[1] / s.rad_lc, mu[0] / s.rad_lc, 0 };
 }
 
-/// Dipole vector potential A = mu x r / r^3; A = 0 at r = 0.
+/// Dipole vector potential A = mu x r / r^3; A = 0 at r = 0. (No, A is huge at r=0?)
 /// (prototype: dipole_potential)
 constexpr vec3
   dipole_potential(const double x, const double y, const double z, const vec3& mu)
@@ -116,7 +116,7 @@ constexpr vec3
 }
 
 /// Dipole vector potential at (x, y, z) shifted by h along axis d.
-/// Shifted from edge to center?
+/// Shifted from edge to center? Or shifted to the local storage points of lattice cell?
 constexpr vec3
   dipole_potential_shifted(
     const double x,
@@ -142,7 +142,7 @@ constexpr vec3
 ///                between the two nodes at the ends of the edge (-1/2 and +1/2 along c).
 /// Everything is linear in mu, so this can be written directly with mu and mudot
 /// instead of the unit moments.
-/// First test, E=0, but B is rotating. Impossible, but what happens?
+/// Second test, E=E_ind, B= rotating dipole
 constexpr double
   e_cor(
     [[maybe_unused]] const star_bc& s,
@@ -153,7 +153,8 @@ constexpr double
     [[maybe_unused]] const double y,
     [[maybe_unused]] const double z)
 {
-  return 0.0;
+  const double dAdt=dipole_potential(x,y,z,mudot)[c];
+  return -dAdt;
 }
 
 /// Target B component c at a B face, (x, y, z) relative to the star centre.
